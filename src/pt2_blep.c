@@ -4,15 +4,18 @@
 #include "pt2_header.h" // ASSERT()
 #include "pt2_blep.h"
 
-/* --- minBLEP (residual) table ---
-** Zero-crossings: 16 (good enough for 96kHz+ mixing)
-** Oversampling: 64 (64 w/ intrp. yields errors right below 16-bit noise floor, higher is pointless)
+/* --- minBLEP residual table (tuned for 96kHz+ mixing, which we do, then 2x downsample) ---
+** Zero-crossings: 16
+** Oversampling: 64
 ** Sinc-window: Kaiser-Bessel (beta = 12.0)
-** Sinc-cutoff: 0.45 (tuned for 96kHz+ mixing - which we do, then 2x downsample)
+** Sinc-cutoff: 0.45
 ** Total size: 4kB (low CPU cache usage)
 **
 ** This one was calculated by 8bitbubsy and replaces aciddose's previous table (ZC=16, OS=16).
 ** Code for generating the table can be found in src/pyscripts/gen_minblep.py
+**
+** If you want a table for 44.1/48 kHz mixing instead (no oversampling), these are good parameters:
+** ZC=32, OS=128, beta=10.0, cutoff=0.48 (results in 16kB LUT)
 */
 static const float fMinBlepData[(BLEP_ZC * BLEP_OS)+1] = // zero-crossings = 16, oversampling = 64
 {
