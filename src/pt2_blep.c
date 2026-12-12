@@ -5,8 +5,8 @@
 #include "pt2_blep.h"
 
 /* --- minBLEP (residual) table ---
-** Zero-crossings: 16
-** Oversampling: 64 (more is pointless for listening and is worse on CPU cache)
+** Zero-crossings: 16 (good enough for 96kHz+ mixing)
+** Oversampling: 64 (64 w/ intrp. yields errors right below 16-bit noise floor, higher is pointless)
 ** Sinc-window: Kaiser-Bessel (beta = 12.0)
 ** Sinc-cutoff: 0.45 (tuned for 96kHz+ mixing - which we do, then 2x downsample)
 ** Total size: 4kB (low CPU cache usage)
