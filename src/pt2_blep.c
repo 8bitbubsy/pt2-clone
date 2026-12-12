@@ -12,6 +12,7 @@
 ** Total size: 4kB (low CPU cache usage)
 **
 ** This one was calculated by 8bitbubsy and replaces aciddose's previous table (ZC=16, OS=16).
+** Code for generating the table can be found in src/pyscripts/gen_minblep.py
 */
 static const float fMinBlepData[(BLEP_ZC * BLEP_OS)+1] = // zero-crossings = 16, oversampling = 64
 {

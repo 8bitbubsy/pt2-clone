@@ -7,8 +7,12 @@
 #define NUM_TAPS 71 /* should be 4m+3 (3, 7, 11, ...). No more than 71 needed for 16-bit audio output */
 #define CENTER_TAP ((NUM_TAPS - 1) / 2)
 
-// half-band FIR coeffs (Remez algorithm)
-// numtaps=71, bands=[0, 0.20833333333, 0.29166666666, 0.5], desired=[1.0, 0.0])
+/* Half-band FIR coeffs (Remez algorithm).
+**
+/* numtaps=71, bands=[0, 0.20833333333, 0.29166666666, 0.5], desired=[1.0, 0.0])
+**
+** Code for generating the coeffs can be found in src/pyscripts/gen_remez.py
+*/
 #define C00  0.4999999999901666992f
 #define C01  0.3172574121088434507f
 #define C03 -0.1029830964481195515f
@@ -28,20 +32,6 @@
 #define C31 -0.0001811615195215190f
 #define C33  0.0000762122906388514f
 #define C35 -0.0000260428293104052f
-
-/* Python code for generating the Cxx coefficient constants:
-**
-** import scipy
-**
-** numtaps = 71 # should be 4m+3 (3, 7, 11, 15, 19, ...)
-** bands = [0, 0.20833333333, 0.29166666666, 0.5]
-** desired = [1.0, 0.0]
-** h = scipy.signal.remez(numtaps, bands, desired)
-**
-** print('#define C00 % .19ff' % h[(numtaps-1)//2])
-** for i in range(1+(numtaps//4)):
-**     print('#define C%02d % .19ff' % (1+(i*2), h[((numtaps-1)//2)+1+(i*2)]))
-*/
 
 // ----------------------------------------------------------
 // 2x downsampler for main audio mixer (simpler/faster, but has output sample delay)
