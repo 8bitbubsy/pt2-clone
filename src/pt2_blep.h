@@ -15,13 +15,13 @@
 **
 ** ZC and OS are here only for reference, they depend upon the data in the table and can't be changed.
 ** SP, the step size can be any number lower or equal to OS, as long as the result NS remains an integer.
-** for example, if ZC=8,OS=5, you can set SP=1, the result is NS=40, and RNS must then be 63.
-** the result of that is the filter cutoff is set at nyquist * (SP/OS), in this case nyquist/5.
+** For example, if ZC=8,OS=5, you can set SP=1, the result is NS=40, and RNS must then be 63.
+** The result of that is the filter cutoff is set at nyquist * (SP/OS), in this case nyquist/5.
 */
 
 #define BLEP_ZC 16
-#define BLEP_OS 16
-#define BLEP_SP 16
+#define BLEP_OS 64
+#define BLEP_SP 64
 #define BLEP_NS (BLEP_ZC * BLEP_OS / BLEP_SP)
 #define BLEP_RNS 31 // RNS = (2^ > NS) - 1
 
