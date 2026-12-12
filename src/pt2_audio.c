@@ -166,18 +166,18 @@ static inline void processMixedSamplesAmigaPanning(int32_t i, int16_t *out)
 	fL *= NORMALIZE_VALUE;
 	fR *= NORMALIZE_VALUE;
 
-	// left channel - 1-bit triangular dithering
-	fPrng = (float)random32() * (1.0f / ((float)UINT32_MAX+1.0f)); // -0.5f .. 0.5f
+	// left channel - TPDF dither
+	fPrng = (float)random32() * (float)(1.0 / (UINT32_MAX+1.0)); // -0.5f .. 0.5f
 	fOut = (fL + fPrng) - fPrngStateL;
 	fPrngStateL = fPrng;
-	out32 = (int32_t)fOut;
+	out32 = (int32_t)roundf(fOut);
 	out[0] = (int16_t)(CLAMP(out32, INT16_MIN, INT16_MAX));
 
-	// right channel - 1-bit triangular dithering
-	fPrng = (float)random32() * (1.0f / ((float)UINT32_MAX+1.0f)); // -0.5f .. 0.5f
+	// right channel - TPDF dither
+	fPrng = (float)random32() * (float)(1.0 / (UINT32_MAX+1.0)); // -0.5f .. 0.5f
 	fOut = (fR + fPrng) - fPrngStateR;
 	fPrngStateR = fPrng;
-	out32 = (int32_t)fOut;
+	out32 = (int32_t)roundf(fOut);
 	out[1] = (int16_t)(CLAMP(out32, INT16_MIN, INT16_MAX));
 }
 
@@ -200,18 +200,18 @@ static inline void processMixedSamples(int32_t i, int16_t *out)
 	fL *= NORMALIZE_VALUE;
 	fR *= NORMALIZE_VALUE;
 
-	// left channel - 1-bit triangular dithering
-	fPrng = (float)random32() * (1.0f / ((float)UINT32_MAX+1.0f)); // -0.5f .. 0.5f
+	// left channel - TPDF dither
+	fPrng = (float)random32() * (float)(1.0 / (UINT32_MAX+1.0)); // -0.5f .. 0.5f
 	fOut = (fL + fPrng) - fPrngStateL;
 	fPrngStateL = fPrng;
-	out32 = (int32_t)fOut;
+	out32 = (int32_t)roundf(fOut);
 	out[0] = (int16_t)(CLAMP(out32, INT16_MIN, INT16_MAX));
 
-	// right channel - 1-bit triangular dithering
-	fPrng = (float)random32() * (1.0f / ((float)UINT32_MAX+1.0f)); // -0.5f .. 0.5f
+	// right channel - TPDF dither
+	fPrng = (float)random32() * (float)(1.0 / (UINT32_MAX+1.0)); // -0.5f .. 0.5f
 	fOut = (fR + fPrng) - fPrngStateR;
 	fPrngStateR = fPrng;
-	out32 = (int32_t)fOut;
+	out32 = (int32_t)roundf(fOut);
 	out[1] = (int16_t)(CLAMP(out32, INT16_MIN, INT16_MAX));
 }
 
@@ -229,18 +229,18 @@ static inline void processMixedSamplesAmigaPanning_2x(int32_t i, int16_t *out) /
 	fL *= NORMALIZE_VALUE;
 	fR *= NORMALIZE_VALUE;
 
-	// left channel - 1-bit triangular dithering
-	fPrng = (float)random32() * (1.0f / ((float)UINT32_MAX+1.0f)); // -0.5f .. 0.5f
+	// left channel - TPDF dither
+	fPrng = (float)random32() * (float)(1.0 / (UINT32_MAX+1.0)); // -0.5f .. 0.5f
 	fOut = (fL + fPrng) - fPrngStateL;
 	fPrngStateL = fPrng;
-	out32 = (int32_t)fOut;
+	out32 = (int32_t)roundf(fOut);
 	out[0] = (int16_t)(CLAMP(out32, INT16_MIN, INT16_MAX));
 
-	// right channel - 1-bit triangular dithering
-	fPrng = (float)random32() * (1.0f / ((float)UINT32_MAX+1.0f)); // -0.5f .. 0.5f
+	// right channel - TPDF dither
+	fPrng = (float)random32() * (float)(1.0 / (UINT32_MAX+1.0)); // -0.5f .. 0.5f
 	fOut = (fR + fPrng) - fPrngStateR;
 	fPrngStateR = fPrng;
-	out32 = (int32_t)fOut;
+	out32 = (int32_t)roundf(fOut);
 	out[1] = (int16_t)(CLAMP(out32, INT16_MIN, INT16_MAX));
 }
 
@@ -266,18 +266,18 @@ static inline void processMixedSamples_2x(int32_t i, int16_t *out) // 2x oversam
 	fL *= NORMALIZE_VALUE;
 	fR *= NORMALIZE_VALUE;
 
-	// left channel - 1-bit triangular dithering
-	fPrng = (float)random32() * (1.0f / ((float)UINT32_MAX+1.0f)); // -0.5f .. 0.5f
+	// left channel - TPDF dither
+	fPrng = (float)random32() * (float)(1.0 / (UINT32_MAX+1.0)); // -0.5f .. 0.5f
 	fOut = (fL + fPrng) - fPrngStateL;
 	fPrngStateL = fPrng;
-	out32 = (int32_t)fOut;
+	out32 = (int32_t)roundf(fOut);
 	out[0] = (int16_t)(CLAMP(out32, INT16_MIN, INT16_MAX));
 
-	// right channel - 1-bit triangular dithering
-	fPrng = (float)random32() * (1.0f / ((float)UINT32_MAX+1.0f)); // -0.5f .. 0.5f
+	// right channel - TPDF dither
+	fPrng = (float)random32() * (float)(1.0 / (UINT32_MAX+1.0)); // -0.5f .. 0.5f
 	fOut = (fR + fPrng) - fPrngStateR;
 	fPrngStateR = fPrng;
-	out32 = (int32_t)fOut;
+	out32 = (int32_t)roundf(fOut);
 	out[1] = (int16_t)(CLAMP(out32, INT16_MIN, INT16_MAX));
 }
 
