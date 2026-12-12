@@ -9,7 +9,7 @@
 
 /* Half-band FIR coeffs (Remez algorithm).
 **
-/* numtaps=71, bands=[0, 0.20833333333, 0.29166666666, 0.5], desired=[1.0, 0.0])
+** numtaps=71, bands=[0, 0.20833333333, 0.29166666666, 0.5], desired=[1.0, 0.0])
 **
 ** Code for generating the coeffs can be found in src/pyscripts/gen_remez.py
 */
