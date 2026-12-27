@@ -200,7 +200,8 @@ void keyDownHandler(SDL_Scancode scancode, SDL_Keycode keycode)
 		scancode != SDL_SCANCODE_LSHIFT   && scancode != SDL_SCANCODE_RSHIFT &&
 		scancode != SDL_SCANCODE_LGUI     && scancode != SDL_SCANCODE_RGUI   &&
 		scancode != SDL_SCANCODE_MENU     && scancode != SDL_SCANCODE_MODE   &&
-		scancode != SDL_SCANCODE_CAPSLOCK && scancode != SDL_SCANCODE_ESCAPE)
+		scancode != SDL_SCANCODE_CAPSLOCK && scancode != SDL_SCANCODE_ESCAPE &&
+		scancode != SDL_SCANCODE_KP_PERIOD)
 	{
 		if (editor.repeatKeyFlag)
 		{
