@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 import argparse, numpy as np
 
-def minblep_table(zc, os, cutoff=0.45, beta=12.0):
+def minblep_table(zc, os, cutoff=0.48, beta=10.0):
     n = zc * os + 1 # odd -> symmetric, centred
     t = (np.arange(n) - (n - 1) / 2) / os # time in output samples, +-zc/2
     proto = 2 * cutoff * np.sinc(2 * cutoff * t) * np.kaiser(n, beta)
@@ -29,9 +29,9 @@ def c_array(tab, zc, os, name="fMinBlepData"):
 
 if __name__ == "__main__":
     ap = argparse.ArgumentParser()
-    ap.add_argument("--zc", type=int, default=16, help="zero crossings, the number of ripples in the impulse")
-    ap.add_argument("--os", type=int, default=64, help="oversampling, how many samples per zero crossing are taken")
-    ap.add_argument("--cutoff", type=float, default=0.45, help="fraction of output rate (0.5 = Nyquist)")
-    ap.add_argument("--beta", type=float, default=12.0, help="Kaiser-Bessel window beta")
+    ap.add_argument("--zc", type=int, default=32, help="zero crossings, the number of ripples in the impulse")
+    ap.add_argument("--os", type=int, default=128, help="oversampling, how many samples per zero crossing are taken")
+    ap.add_argument("--cutoff", type=float, default=0.48, help="fraction of output rate (0.5 = Nyquist)")
+    ap.add_argument("--beta", type=float, default=10.0, help="Kaiser-Bessel window beta")
     a = ap.parse_args()
     print(c_array(minblep_table(a.zc, a.os, a.cutoff, a.beta), a.zc, a.os), end="")
