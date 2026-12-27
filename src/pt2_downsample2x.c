@@ -34,7 +34,7 @@
 #define C35 -0.0000260428293104052f
 
 // ----------------------------------------------------------
-// 2x downsampler for main audio mixer (simpler/faster, but has output sample delay)
+// 2x downsampler for PAT2SMP (simpler/faster, but has very slight output sample delay)
 // ----------------------------------------------------------
 
 static float t01_L,t02_L,t03_L,t04_L,t05_L,t06_L,t07_L,t08_L,t09_L,t10_L,t11_L,t12_L,t13_L,t14_L;

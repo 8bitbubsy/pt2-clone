@@ -139,9 +139,7 @@ static void showMod2WavProgress(void)
 
 static void resetAudio(void)
 {
-	audio.oversamplingFlag = (audio.outputRate < 96000);
-	const int32_t paulaMixFrequency = audio.oversamplingFlag ? audio.outputRate*2 : audio.outputRate;
-	paulaSetup(paulaMixFrequency, audio.amigaModel);
+	paulaSetup(audio.outputRate, audio.amigaModel);
 	generateBpmTable(audio.outputRate, editor.timingMode == TEMPO_MODE_VBLANK);
 	clearDownsample2xStates();
 	modSetTempo(song->currBPM, true); // update BPM (samples per tick) with the tracker's audio frequency
@@ -378,8 +376,7 @@ bool mod2WavRender(char *filename)
 
 	strncpy(lastFilename, filename, PATH_MAX-1); // for rendering-thread
 
-	const int32_t paulaMixFrequency = config.mod2WavOutputFreq * 2; // *2 for oversampling (we always do oversampling in MOD2WAV)
-	int32_t maxSamplesPerTick = (int32_t)ceil(paulaMixFrequency / (MIN_BPM / 2.5)) + 1;
+	int32_t maxSamplesPerTick = (int32_t)ceil(config.mod2WavOutputFreq / (MIN_BPM / 2.5)) + 1;
 
 	mod2WavBuffer = (int16_t *)malloc((TICKS_PER_RENDER_CHUNK * maxSamplesPerTick) * sizeof (int16_t) * 2);
 	if (mod2WavBuffer == NULL)
@@ -395,9 +392,8 @@ bool mod2WavRender(char *filename)
 		SDL_Delay(5);
 
 	// do some prep work
-	audio.oversamplingFlag = true;
 	generateBpmTable(config.mod2WavOutputFreq, editor.timingMode == TEMPO_MODE_VBLANK);
-	paulaSetup(paulaMixFrequency, audio.amigaModel);
+	paulaSetup(config.mod2WavOutputFreq, audio.amigaModel);
 	storeTempVariables();
 	calcMod2WavTotalRows();
 	restartSong(); // this also updates BPM (samples per tick) with the MOD2WAV audio output rate

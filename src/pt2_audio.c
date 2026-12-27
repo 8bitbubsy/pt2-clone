@@ -52,9 +52,7 @@ void setAmigaFilterModel(uint8_t model)
 		lockAudio();
 
 	audio.amigaModel = model;
-
-	const int32_t paulaMixFrequency = audio.oversamplingFlag ? audio.outputRate*2 : audio.outputRate;
-	paulaSetup(paulaMixFrequency, audio.amigaModel);
+	paulaSetup(audio.outputRate, audio.amigaModel);
 
 	if (audioWasntLocked)
 		unlockAudio();
@@ -67,9 +65,7 @@ void toggleAmigaFilterModel(void)
 		lockAudio();
 
 	audio.amigaModel ^= 1;
-
-	const int32_t paulaMixFrequency = audio.oversamplingFlag ? audio.outputRate*2 : audio.outputRate;
-	paulaSetup(paulaMixFrequency, audio.amigaModel);
+	paulaSetup(audio.outputRate, audio.amigaModel);
 
 	if (audioWasntLocked)
 		unlockAudio();
@@ -146,194 +142,53 @@ static inline int32_t random32(void)
 	return (int32_t)randSeed;
 }
 
-/* So yeah, the audio may be a little quiet in some cases, but
-** the output can already clip quite a bit in extreme cases due
-** to the ~5Hz high-pass filter, so think twice before changing
-** this...
+/* The audio may be a little quiet in some cases, but the output
+** can already clip quite a bit in extreme cases due to the ~5Hz
+** high-pass filter, so think twice before changing this...
 */
 #define AUDIO_GAIN 2.0
 
-#define NORMALIZE_VALUE (float)(AUDIO_GAIN * ((INT16_MAX+1.0) / PAULA_VOICES))
-
-static inline void processMixedSamplesAmigaPanning(int32_t i, int16_t *out)
-{
-	int32_t out32;
-	float fOut, fPrng;
-
-	float fL = fMixBufferL[i];
-	float fR = fMixBufferR[i];
-
-	fL *= NORMALIZE_VALUE;
-	fR *= NORMALIZE_VALUE;
-
-	// left channel - TPDF dither
-	fPrng = (float)random32() * (float)(1.0 / (UINT32_MAX+1.0)); // -0.5f .. 0.5f
-	fOut = (fL + fPrng) - fPrngStateL;
-	fPrngStateL = fPrng;
-	out32 = (int32_t)roundf(fOut);
-	out[0] = (int16_t)(CLAMP(out32, INT16_MIN, INT16_MAX));
-
-	// right channel - TPDF dither
-	fPrng = (float)random32() * (float)(1.0 / (UINT32_MAX+1.0)); // -0.5f .. 0.5f
-	fOut = (fR + fPrng) - fPrngStateR;
-	fPrngStateR = fPrng;
-	out32 = (int32_t)roundf(fOut);
-	out[1] = (int16_t)(CLAMP(out32, INT16_MIN, INT16_MAX));
-}
-
-static inline void processMixedSamples(int32_t i, int16_t *out)
-{
-	int32_t out32;
-	float fOut, fPrng;
-
-	float fL = fMixBufferL[i];
-	float fR = fMixBufferR[i];
-
-	// apply stereo separation
-	const float fOldL = fL;
-	const float fOldR = fR;
-	float fMid  = (fOldL + fOldR) * STEREO_NORM_FACTOR;
-	float fSide = (fOldL - fOldR) * fSideFactor;
-	fL = fMid + fSide;
-	fR = fMid - fSide;
-
-	fL *= NORMALIZE_VALUE;
-	fR *= NORMALIZE_VALUE;
-
-	// left channel - TPDF dither
-	fPrng = (float)random32() * (float)(1.0 / (UINT32_MAX+1.0)); // -0.5f .. 0.5f
-	fOut = (fL + fPrng) - fPrngStateL;
-	fPrngStateL = fPrng;
-	out32 = (int32_t)roundf(fOut);
-	out[0] = (int16_t)(CLAMP(out32, INT16_MIN, INT16_MAX));
-
-	// right channel - TPDF dither
-	fPrng = (float)random32() * (float)(1.0 / (UINT32_MAX+1.0)); // -0.5f .. 0.5f
-	fOut = (fR + fPrng) - fPrngStateR;
-	fPrngStateR = fPrng;
-	out32 = (int32_t)roundf(fOut);
-	out[1] = (int16_t)(CLAMP(out32, INT16_MIN, INT16_MAX));
-}
-
-static inline void processMixedSamplesAmigaPanning_2x(int32_t i, int16_t *out) // 2x oversampling
-{
-	int32_t out32;
-	float fL, fR, fOut, fPrng;
-
-	// 2x downsampling
-	const uint32_t offset1 = (i << 1) + 0;
-	const uint32_t offset2 = (i << 1) + 1;
-	fL = downsample2x_L(fMixBufferL[offset1], fMixBufferL[offset2]);
-	fR = downsample2x_R(fMixBufferR[offset1], fMixBufferR[offset2]);
-
-	fL *= NORMALIZE_VALUE;
-	fR *= NORMALIZE_VALUE;
-
-	// left channel - TPDF dither
-	fPrng = (float)random32() * (float)(1.0 / (UINT32_MAX+1.0)); // -0.5f .. 0.5f
-	fOut = (fL + fPrng) - fPrngStateL;
-	fPrngStateL = fPrng;
-	out32 = (int32_t)roundf(fOut);
-	out[0] = (int16_t)(CLAMP(out32, INT16_MIN, INT16_MAX));
-
-	// right channel - TPDF dither
-	fPrng = (float)random32() * (float)(1.0 / (UINT32_MAX+1.0)); // -0.5f .. 0.5f
-	fOut = (fR + fPrng) - fPrngStateR;
-	fPrngStateR = fPrng;
-	out32 = (int32_t)roundf(fOut);
-	out[1] = (int16_t)(CLAMP(out32, INT16_MIN, INT16_MAX));
-}
-
-static inline void processMixedSamples_2x(int32_t i, int16_t *out) // 2x oversampling
-{
-	int32_t out32;
-	float fL, fR, fOut, fPrng;
-
-	// 2x downsampling
-	const uint32_t offset1 = (i << 1) + 0;
-	const uint32_t offset2 = (i << 1) + 1;
-	fL = downsample2x_L(fMixBufferL[offset1], fMixBufferL[offset2]);
-	fR = downsample2x_R(fMixBufferR[offset1], fMixBufferR[offset2]);
-
-	// apply stereo separation
-	const float fOldL = fL;
-	const float fOldR = fR;
-	float fMid  = (fOldL + fOldR) * STEREO_NORM_FACTOR;
-	float fSide = (fOldL - fOldR) * fSideFactor;
-	fL = fMid + fSide;
-	fR = fMid - fSide;
-
-	fL *= NORMALIZE_VALUE;
-	fR *= NORMALIZE_VALUE;
-
-	// left channel - TPDF dither
-	fPrng = (float)random32() * (float)(1.0 / (UINT32_MAX+1.0)); // -0.5f .. 0.5f
-	fOut = (fL + fPrng) - fPrngStateL;
-	fPrngStateL = fPrng;
-	out32 = (int32_t)roundf(fOut);
-	out[0] = (int16_t)(CLAMP(out32, INT16_MIN, INT16_MAX));
-
-	// right channel - TPDF dither
-	fPrng = (float)random32() * (float)(1.0 / (UINT32_MAX+1.0)); // -0.5f .. 0.5f
-	fOut = (fR + fPrng) - fPrngStateR;
-	fPrngStateR = fPrng;
-	out32 = (int32_t)roundf(fOut);
-	out[1] = (int16_t)(CLAMP(out32, INT16_MIN, INT16_MAX));
-}
-
 void outputAudio(int16_t *target, int32_t numSamples)
 {
-	if (audio.oversamplingFlag) // 2x oversampling
-	{
-		paulaGenerateSamples(fMixBufferL, fMixBufferR, numSamples*2);
+	paulaGenerateSamples(fMixBufferL, fMixBufferR, numSamples);
 
-		// downsample and normalize
-		int16_t out[2];
-		int16_t *outStream = target;
-		if (stereoSeparation == 100)
-		{
-			for (int32_t i = 0; i < numSamples; i++)
-			{
-				processMixedSamplesAmigaPanning_2x(i, out);
-				*outStream++ = out[0];
-				*outStream++ = out[1];
-			}
-		}
-		else
-		{
-			for (int32_t i = 0; i < numSamples; i++)
-			{
-				processMixedSamples_2x(i, out);
-				*outStream++ = out[0];
-				*outStream++ = out[1];
-			}
-		}
-	}
-	else
+	// normalize and quantize to audio output buffer
+	for (int32_t i = 0; i < numSamples; i++)
 	{
-		paulaGenerateSamples(fMixBufferL, fMixBufferR, numSamples);
+		int32_t out32;
+		float fOut, fPrng;
+
+		float fL = fMixBufferL[i];
+		float fR = fMixBufferR[i];
+
+		if (stereoSeparation != 100)
+		{
+			// apply stereo separation
+			const float fOldL = fL;
+			const float fOldR = fR;
+			float fMid  = (fOldL + fOldR) * STEREO_NORM_FACTOR;
+			float fSide = (fOldL - fOldR) * fSideFactor;
+			fL = fMid + fSide;
+			fR = fMid - fSide;
+		}
 
 		// normalize
-		int16_t out[2];
-		int16_t *outStream = target;
-		if (stereoSeparation == 100)
-		{
-			for (int32_t i = 0; i < numSamples; i++)
-			{
-				processMixedSamplesAmigaPanning(i, out);
-				*outStream++ = out[0];
-				*outStream++ = out[1];
-			}
-		}
-		else
-		{
-			for (int32_t i = 0; i < numSamples; i++)
-			{
-				processMixedSamples(i, out);
-				*outStream++ = out[0];
-				*outStream++ = out[1];
-			}
-		}
+		fL *= (float)(AUDIO_GAIN * ((INT16_MAX+1.0) / PAULA_VOICES));
+		fR *= (float)(AUDIO_GAIN * ((INT16_MAX+1.0) / PAULA_VOICES));
+
+		// left channel - TPDF dither
+		fPrng = (float)random32() * (float)(1.0 / (UINT32_MAX+1.0)); // -0.5f .. 0.5f
+		fOut = (fL + fPrng) - fPrngStateL;
+		fPrngStateL = fPrng;
+		out32 = (int32_t)roundf(fOut);
+		*target++ = (int16_t)(CLAMP(out32, INT16_MIN, INT16_MAX));
+
+		// right channel - TPDF dither
+		fPrng = (float)random32() * (float)(1.0 / (UINT32_MAX+1.0)); // -0.5f .. 0.5f
+		fOut = (fR + fPrng) - fPrngStateR;
+		fPrngStateR = fPrng;
+		out32 = (int32_t)roundf(fOut);
+		*target++ = (int16_t)(CLAMP(out32, INT16_MIN, INT16_MAX));
 	}
 }
 
@@ -471,7 +326,7 @@ bool setupAudio(void)
 	}
 
 	// lower than this is not safe for the BLEP synthesis in the mixer
-	const int32_t minFreq = (int32_t)(PAULA_PAL_CLK / 113.0 / 2.0)+1; // /2 because we do 2x oversampling
+	const int32_t minFreq = (int32_t)round(PAULA_PAL_CLK / 113.0) + 1;
 	if (have.freq < minFreq)
 	{
 		showErrorMsgBox("Unable to open audio: An audio rate below %dHz can't be used!", minFreq);
@@ -480,16 +335,12 @@ bool setupAudio(void)
 
 	audio.outputRate = have.freq;
 	audio.audioBufferSize = have.samples;
-	audio.oversamplingFlag = (audio.outputRate < 96000); // we do 2x oversampling if the audio output rate is below 96kHz
 	audio.amigaModel = config.amigaModel;
 
 	uint32_t maxFrequency = audio.outputRate;
 	if (maxFrequency < config.mod2WavOutputFreq)
 		maxFrequency = config.mod2WavOutputFreq;
 
-	maxFrequency *= 2; // oversampling
-
-	const int32_t paulaMixFrequency = audio.oversamplingFlag ? audio.outputRate*2 : audio.outputRate;
 	int32_t maxSamplesPerTick = (int32_t)ceil(maxFrequency / (MIN_BPM / 2.5)) + 1;
 
 	fMixBufferL = (float *)malloc(maxSamplesPerTick * sizeof (float));
@@ -502,7 +353,7 @@ bool setupAudio(void)
 		return false;
 	}
 
-	paulaSetup(paulaMixFrequency, audio.amigaModel);
+	paulaSetup(audio.outputRate, audio.amigaModel);
 	audioSetStereoSeparation(config.stereoSeparation);
 	updateReplayerTimingMode(); // also generates the BPM table (audio.samplesPerTickIntTab & audio.samplesPerTickFracTab)
 	setLEDFilter(false);

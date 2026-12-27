@@ -303,8 +303,7 @@ void pat2SmpRender(void)
 	song->currRow = song->row = oldRow; // set back old row
 
 	// set back audio configurations
-	const int32_t paulaMixFrequency = audio.oversamplingFlag ? audio.outputRate*2 : audio.outputRate;
-	paulaSetup(paulaMixFrequency, audio.amigaModel);
+	paulaSetup(audio.outputRate, audio.amigaModel);
 	generateBpmTable(audio.outputRate, editor.timingMode == TEMPO_MODE_VBLANK);
 	clearDownsample2xStates();
 	resetSong(); // this also updates BPM (samples per tick) with the tracker's audio output rate

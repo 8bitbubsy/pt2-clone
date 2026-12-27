@@ -21,7 +21,7 @@ typedef struct audio_t
 {
 	volatile bool locked, isSampling, callbackOngoing;
 
-	bool ledFilterEnabled, oversamplingFlag;
+	bool ledFilterEnabled;
 	
 	uint32_t amigaModel, outputRate, audioBufferSize;
 

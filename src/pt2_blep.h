@@ -19,11 +19,11 @@
 ** The result of that is the filter cutoff is set at nyquist * (SP/OS), in this case nyquist/5.
 */
 
-#define BLEP_ZC 16
-#define BLEP_OS 64
-#define BLEP_SP 64
+#define BLEP_ZC 32
+#define BLEP_OS 128
+#define BLEP_SP 128
 #define BLEP_NS (BLEP_ZC * BLEP_OS / BLEP_SP)
-#define BLEP_RNS 31 // RNS = (2^ > NS) - 1
+#define BLEP_RNS 63 // RNS = (2^ > NS) - 1
 
 typedef struct blep_t
 {
