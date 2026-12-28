@@ -176,16 +176,16 @@ void outputAudio(int16_t *target, int32_t numSamples)
 		fL *= (float)(AUDIO_GAIN * ((INT16_MAX+1.0) / PAULA_VOICES));
 		fR *= (float)(AUDIO_GAIN * ((INT16_MAX+1.0) / PAULA_VOICES));
 
-		// left channel - TPDF dither
+		// left channel - high-pass TPDF dither
 		fPrng = (float)random32() * (float)(1.0 / (UINT32_MAX+1.0)); // -0.5f .. 0.5f
-		fOut = (fL + fPrng) - fPrngStateL;
+		fOut = fL + (fPrng - fPrngStateL);
 		fPrngStateL = fPrng;
 		out32 = (int32_t)roundf(fOut);
 		*target++ = (int16_t)(CLAMP(out32, INT16_MIN, INT16_MAX));
 
-		// right channel - TPDF dither
+		// right channel - high-pass TPDF dither
 		fPrng = (float)random32() * (float)(1.0 / (UINT32_MAX+1.0)); // -0.5f .. 0.5f
-		fOut = (fR + fPrng) - fPrngStateR;
+		fOut = fR + (fPrng - fPrngStateR);
 		fPrngStateR = fPrng;
 		out32 = (int32_t)roundf(fOut);
 		*target++ = (int16_t)(CLAMP(out32, INT16_MIN, INT16_MAX));
