@@ -32,12 +32,12 @@
 // cumulative mid/side normalization factor (1/sqrt(2))*(1/sqrt(2))
 #define STEREO_NORM_FACTOR 0.5f
 
-#define INITIAL_DITHER_SEED 0x12345000
+#define INITIAL_NOISE_SEED 0x12345000
 
 static uint8_t panningMode;
 static int32_t stereoSeparation = 100;
-static uint32_t randSeed = INITIAL_DITHER_SEED;
-static float *fMixBufferL, *fMixBufferR, fSideFactor, fLastPrngL, fLastPrngR;
+static uint32_t noiseSeed = INITIAL_NOISE_SEED;
+static float *fMixBufferL, *fMixBufferR, fSideFactor, fPrevNoiseL, fPrevNoiseR;
 static SDL_AudioDeviceID dev;
 
 audio_t audio; // globalized
@@ -129,17 +129,17 @@ void unlockAudio(void)
 
 void resetAudioDither(void)
 {
-	randSeed = INITIAL_DITHER_SEED;
-	fLastPrngL = fLastPrngR = 0.0f;
+	noiseSeed = INITIAL_NOISE_SEED;
+	fPrevNoiseL = fPrevNoiseR = 0.0f;
 }
 
 static inline float getRPDFNoise(void) // -0.5f .. 0.5f
 {
 	// LCG 32-bit random
-	randSeed *= 134775813;
-	randSeed++;
+	noiseSeed *= 134775813;
+	noiseSeed++;
 
-	return (float)(int32_t)randSeed * (float)(1.0 / (UINT32_MAX+1.0));
+	return (float)(int32_t)noiseSeed * (float)(1.0 / (UINT32_MAX+1.0));
 }
 
 /* The audio may be a little quiet in some cases, but the output
@@ -155,8 +155,8 @@ void outputAudio(int16_t *target, int32_t numSamples)
 	// normalize and quantize to audio output buffer
 	for (int32_t i = 0; i < numSamples; i++)
 	{
-		int32_t out32;
-		float fPrng;
+		int32_t out16;
+		float fNoise;
 
 		float fL = fMixBufferL[i];
 		float fR = fMixBufferR[i];
@@ -177,18 +177,18 @@ void outputAudio(int16_t *target, int32_t numSamples)
 		fR *= (float)(AUDIO_GAIN * ((INT16_MAX+1.0) / PAULA_VOICES));
 
 		// left channel - high-pass TPDF dither
-		fPrng = getRPDFNoise();
-		fL += fPrng - fLastPrngL; // add dither (-1.0f .. 1.0f)
-		fLastPrngL = fPrng;
-		out32 = (int32_t)roundf(fL);
-		*target++ = (int16_t)(CLAMP(out32, INT16_MIN, INT16_MAX));
+		fNoise = getRPDFNoise();
+		fL += fNoise - fPrevNoiseL; // add dither (-1.0f .. 1.0f)
+		fPrevNoiseL = fNoise;
+		out16 = (int32_t)roundf(fL);
+		*target++ = (int16_t)(CLAMP(out16, INT16_MIN, INT16_MAX));
 
 		// right channel - high-pass TPDF dither
-		fPrng = getRPDFNoise();
-		fR += fPrng - fLastPrngR; // add dither (-1.0f .. 1.0f)
-		fLastPrngR = fPrng;
-		out32 = (int32_t)roundf(fR);
-		*target++ = (int16_t)(CLAMP(out32, INT16_MIN, INT16_MAX));
+		fNoise = getRPDFNoise();
+		fR += fNoise - fPrevNoiseR; // add dither (-1.0f .. 1.0f)
+		fPrevNoiseR = fNoise;
+		out16 = (int32_t)roundf(fR);
+		*target++ = (int16_t)(CLAMP(out16, INT16_MIN, INT16_MAX));
 	}
 }
 
