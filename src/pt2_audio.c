@@ -37,7 +37,7 @@
 static uint8_t panningMode;
 static int32_t stereoSeparation = 100;
 static uint32_t randSeed = INITIAL_DITHER_SEED;
-static float *fMixBufferL, *fMixBufferR, fSideFactor, fPrngStateL, fPrngStateR;
+static float *fMixBufferL, *fMixBufferR, fSideFactor, fLastPrngL, fLastPrngR;
 static SDL_AudioDeviceID dev;
 
 audio_t audio; // globalized
@@ -130,16 +130,16 @@ void unlockAudio(void)
 void resetAudioDither(void)
 {
 	randSeed = INITIAL_DITHER_SEED;
-	fPrngStateL = fPrngStateR = 0.0f;
+	fLastPrngL = fLastPrngR = 0.0f;
 }
 
-static inline int32_t random32(void)
+static inline float getRPDFNoise(void) // -0.5f .. 0.5f
 {
 	// LCG 32-bit random
 	randSeed *= 134775813;
 	randSeed++;
 
-	return (int32_t)randSeed;
+	return (float)(int32_t)randSeed * (float)(1.0 / (UINT32_MAX+1.0));
 }
 
 /* The audio may be a little quiet in some cases, but the output
@@ -156,7 +156,7 @@ void outputAudio(int16_t *target, int32_t numSamples)
 	for (int32_t i = 0; i < numSamples; i++)
 	{
 		int32_t out32;
-		float fOut, fPrng;
+		float fPrng;
 
 		float fL = fMixBufferL[i];
 		float fR = fMixBufferR[i];
@@ -177,17 +177,17 @@ void outputAudio(int16_t *target, int32_t numSamples)
 		fR *= (float)(AUDIO_GAIN * ((INT16_MAX+1.0) / PAULA_VOICES));
 
 		// left channel - high-pass TPDF dither
-		fPrng = (float)random32() * (float)(1.0 / (UINT32_MAX+1.0)); // -0.5f .. 0.5f
-		fOut = fL + (fPrng - fPrngStateL);
-		fPrngStateL = fPrng;
-		out32 = (int32_t)roundf(fOut);
+		fPrng = getRPDFNoise();
+		fL += fPrng - fLastPrngL; // add dither (-1.0f .. 1.0f)
+		fLastPrngL = fPrng;
+		out32 = (int32_t)roundf(fL);
 		*target++ = (int16_t)(CLAMP(out32, INT16_MIN, INT16_MAX));
 
 		// right channel - high-pass TPDF dither
-		fPrng = (float)random32() * (float)(1.0 / (UINT32_MAX+1.0)); // -0.5f .. 0.5f
-		fOut = fR + (fPrng - fPrngStateR);
-		fPrngStateR = fPrng;
-		out32 = (int32_t)roundf(fOut);
+		fPrng = getRPDFNoise();
+		fR += fPrng - fLastPrngR; // add dither (-1.0f .. 1.0f)
+		fLastPrngR = fPrng;
+		out32 = (int32_t)roundf(fR);
 		*target++ = (int16_t)(CLAMP(out32, INT16_MIN, INT16_MAX));
 	}
 }
